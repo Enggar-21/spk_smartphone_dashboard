@@ -1,0 +1,33 @@
+﻿kriteria;Kecepatan Download;Kecepatan Upload;Latensi;Jumlah Tes;Jumlah Device;;jumlah kriteria
+Kecepatan Download;1.000;1.000;3.000;3.000;3.000;;5.000
+kecepatan Upload;1.000;1.000;3.000;3.000;3.000;;
+Latensi;0.333;0.333;1.000;1.000;0.333;;
+Jumlah tes;0.333;0.333;1.000;1.000;1.000;;
+Jumlah Device;0.333;0.333;3.000;1.000;1.000;;
+total;3.000;3.000;11.000;9.000;8.333;;
+;;;;;;;
+Normalisasi;;;;;;;
+kriteria;Kecepatan Download;Kecepatan Upload;Latensi;Jumlah Tes;Jumlah Device;jumlah;prioritas
+Kecepatan Download;0.333;0.333;0.273;0.333;0.360;1.633;0.327
+kecepatan Upload;0.333;0.333;0.273;0.333;0.360;1.633;0.327
+Latensi;0.111;0.111;0.091;0.111;0.040;0.464;0.093
+Jumlah tes;0.111;0.111;0.091;0.111;0.120;0.544;0.109
+Jumlah Device;0.111;0.111;0.273;0.111;0.120;0.726;0.145
+total;1.000;1.000;1.000;1.000;1.000;5.000;1.000
+;;;;;;;
+Menghitung matrix penjumlahan;;;;;;;
+kriteria;Kecepatan Download;Kecepatan Upload;Latensi;Jumlah Tes;Jumlah Device;jumlah;
+Kecepatan Download;0.327;0.327;0.279;0.327;0.436;1.694;
+kecepatan Upload;0.327;0.327;0.279;0.327;0.436;1.694;
+Latensi;0.109;0.109;0.093;0.109;0.048;0.468;
+Jumlah tes;0.109;0.109;0.093;0.109;0.145;0.565;
+Jumlah Device;0.109;0.109;0.279;0.109;0.145;0.750;
+;;;;;;;
+menghitung rasio konsisten;;;;;;;
+kriteria;jumlah;prioritas;hasil;;;;
+Kecepatan Download;1.694;0.327;5.187082405;;lamda max;5.153297259;
+kecepatan Upload;1.694;0.327;5.187082405;;c1;0.038324315;
+Latensi;0.468;0.093;5.038294169;;cr;0.034218138;
+Jumlah tes;0.565;0.109;5.187082405;;;;
+Jumlah Device;0.750;0.145;5.166944908;;;;
+total;;;25.76648629;;;;
