@@ -16,14 +16,54 @@ $is_consistent = $cr <= 0.1;
 <!-- Page Title -->
 <h2 class="page-title animate-on-scroll">Hasil Perhitungan AHP</h2>
 
-<!-- Matriks Normalisasi -->
+<!-- Matriks Perbandingan Berpasangan -->
 <div class="row animate-on-scroll stagger-1">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h4>Matriks Perbandingan Berpasangan (Raw Matrix)</h4>
+            </div>
+            <div class="card-body">
+                <p style="color: var(--text-muted); font-size: 0.82rem; margin-bottom: 1.15rem;">
+                    Matriks perbandingan berpasangan awal berdasarkan pilihan kuisioner Anda. Nilai diagonal (perbandingan kriteria yang sama) selalu bernilai <strong>1.000</strong>.
+                </p>
+                <div class="table-responsive">
+                    <table class="table table-bordered text-center">
+                        <thead>
+                            <tr>
+                                <th>Kriteria</th>
+                                <?php foreach ($criteria as $c)
+                                    echo "<th>" . htmlspecialchars($c['nama']) . "</th>"; ?>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($criteria as $id1 => $c1): ?>
+                                <tr>
+                                    <th style="text-align: left;"><?= htmlspecialchars($c1['nama']) ?></th>
+                                    <?php foreach ($criteria as $id2 => $c2): ?>
+                                        <td><?= number_format($matrix[$id1][$id2], 3) ?></td>
+                                    <?php endforeach; ?>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Matriks Normalisasi -->
+<div class="row animate-on-scroll stagger-2">
     <div class="col-md-12">
         <div class="card">
             <div class="card-header">
                 <h4>Matriks Normalisasi & Bobot Prioritas</h4>
             </div>
             <div class="card-body">
+                <p style="color: var(--text-muted); font-size: 0.82rem; margin-bottom: 1.15rem;">
+                    Matriks normalisasi diperoleh dengan membagi setiap nilai di kolom matriks awal dengan jumlah total kolom tersebut. Nilai prioritas (bobot) adalah rata-rata baris dari matriks ini.
+                </p>
                 <div class="table-responsive">
                     <table class="table table-bordered text-center">
                         <thead>
@@ -64,7 +104,7 @@ $is_consistent = $cr <= 0.1;
 </div>
 
 <!-- Uji Konsistensi -->
-<div class="row animate-on-scroll stagger-2">
+<div class="row animate-on-scroll stagger-3">
     <div class="col-md-12">
         <div class="card">
             <div class="card-header">
