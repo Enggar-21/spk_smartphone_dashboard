@@ -1,10 +1,13 @@
 <?php
+require_once 'sub_kriteria.php';
+
 class TopsisCalculator
 {
     private $conn;
     private $alternatives = [];
     private $criteria = [];
-    private $data = []; // Raw data [alt_id][crit_id] = value
+    private $raw_data = []; // Raw data [alt_id][crit_id] = original value
+    private $data = []; // Sub-kriteria converted data [alt_id][crit_id] = sub-kriteria value
     private $normalized_matrix = [];
     private $weighted_matrix = [];
     private $ideal_best = [];
@@ -34,30 +37,38 @@ class TopsisCalculator
             $this->alternatives[$row['id']] = $row;
         }
 
-        // Load Values
+        // Load Values and convert to sub-kriteria
         $res = $this->conn->query("SELECT * FROM nilai_alternatif");
         while ($row = $res->fetch_assoc()) {
-            $this->data[$row['alternatif_id']][$row['kriteria_id']] = $row['nilai'];
+            $aid = $row['alternatif_id'];
+            $cid = $row['kriteria_id'];
+            $nilai_asli = $row['nilai'];
+            
+            // Store raw data
+            $this->raw_data[$aid][$cid] = $nilai_asli;
+            
+            // Convert to sub-kriteria value using DB lookup
+            if (isset($this->criteria[$cid]) && hasSubKriteria($cid, $this->conn)) {
+                $this->data[$aid][$cid] = getSubKriteriaNilaiById($cid, $nilai_asli, $this->conn);
+            } else {
+                $this->data[$aid][$cid] = $nilai_asli;
+            }
         }
     }
 
     private function calculate()
     {
-        // 1. Normalize Matrix
+
         $divisors = [];
 
-        // Use stored divisors if available, otherwise calculate
+
         foreach ($this->criteria as $cid => $c) {
-            if (isset($c['divisor']) && $c['divisor'] > 0) {
-                $divisors[$cid] = $c['divisor'];
-            } else {
-                $sum_sq = 0;
-                foreach ($this->alternatives as $aid => $a) {
-                    $val = isset($this->data[$aid][$cid]) ? $this->data[$aid][$cid] : 0;
-                    $sum_sq += pow($val, 2);
-                }
-                $divisors[$cid] = sqrt($sum_sq);
+            $sum_sq = 0;
+            foreach ($this->alternatives as $aid => $a) {
+                $val = isset($this->data[$aid][$cid]) ? $this->data[$aid][$cid] : 0;
+                $sum_sq += pow($val, 2);
             }
+            $divisors[$cid] = sqrt($sum_sq);
         }
 
         foreach ($this->alternatives as $aid => $a) {
@@ -67,36 +78,30 @@ class TopsisCalculator
             }
         }
 
-        // 2. Weighted Normalized Matrix
+
         foreach ($this->alternatives as $aid => $a) {
             foreach ($this->criteria as $cid => $c) {
                 $this->weighted_matrix[$aid][$cid] = $this->normalized_matrix[$aid][$cid] * $c['bobot'];
             }
         }
 
-        // 3. Ideal Best (A+) and Ideal Worst (A-)
-        foreach ($this->criteria as $cid => $c) {
-            // Use stored ideal values if available (even if 0)
-            if (isset($c['ideal_best']) && isset($c['ideal_worst'])) {
-                $this->ideal_best[$cid] = $c['ideal_best'];
-                $this->ideal_worst[$cid] = $c['ideal_worst'];
-            } else {
-                $col_values = [];
-                foreach ($this->alternatives as $aid => $a) {
-                    $col_values[] = $this->weighted_matrix[$aid][$cid];
-                }
 
-                if ($c['type'] == 'Benefit') {
-                    $this->ideal_best[$cid] = max($col_values);
-                    $this->ideal_worst[$cid] = min($col_values);
-                } else { // Cost
-                    $this->ideal_best[$cid] = min($col_values);
-                    $this->ideal_worst[$cid] = max($col_values);
-                }
+        foreach ($this->criteria as $cid => $c) {
+            $col_values = [];
+            foreach ($this->alternatives as $aid => $a) {
+                $col_values[] = $this->weighted_matrix[$aid][$cid];
+            }
+
+            if ($c['type'] == 'Benefit') {
+                $this->ideal_best[$cid] = max($col_values);
+                $this->ideal_worst[$cid] = min($col_values);
+            } else { // Cost
+                $this->ideal_best[$cid] = min($col_values);
+                $this->ideal_worst[$cid] = max($col_values);
             }
         }
 
-        // 4. Calculate Distances (D+ and D-)
+
         foreach ($this->alternatives as $aid => $a) {
             $sum_sq_plus = 0;
             $sum_sq_minus = 0;
@@ -109,7 +114,7 @@ class TopsisCalculator
             $this->distances[$aid]['minus'] = sqrt($sum_sq_minus);
         }
 
-        // 5. Calculate Preference Value (V)
+
         foreach ($this->alternatives as $aid => $a) {
             $d_plus = $this->distances[$aid]['plus'];
             $d_minus = $this->distances[$aid]['minus'];
@@ -120,7 +125,7 @@ class TopsisCalculator
             }
         }
 
-        // 6. Rank
+
         arsort($this->preferences);
         $rank = 1;
         foreach ($this->preferences as $aid => $val) {
@@ -149,6 +154,16 @@ class TopsisCalculator
     public function getData()
     {
         return $this->data;
+    }
+    
+    public function getRawData()
+    {
+        return $this->raw_data;
+    }
+    
+    public function getNormalizedMatrix()
+    {
+        return $this->normalized_matrix;
     }
     public function getWeightedMatrix()
     {

@@ -40,7 +40,7 @@ class AhpCalculator
 
     private function loadMatrix()
     {
-        // Initialize matrix with 1s
+
         foreach ($this->criteria as $id1 => $c1) {
             foreach ($this->criteria as $id2 => $c2) {
                 $this->matrix[$id1][$id2] = 1;
@@ -55,10 +55,26 @@ class AhpCalculator
 
     private function calculate()
     {
-        $col_sums = [];
         $n = count($this->criteria);
 
-        // 1. Calculate Column Sums
+        if ($n <= 1) {
+            // Jika hanya 1 kriteria, bobot = 1, CR = 0
+            foreach ($this->criteria as $id => $c) {
+                $this->priorities[$id] = 1;
+                $stmt = $this->conn->prepare("UPDATE kriteria SET bobot = ? WHERE id = ?");
+                $bobot = 1.0;
+                $stmt->bind_param("di", $bobot, $id);
+                $stmt->execute();
+                $stmt->close();
+            }
+            $this->eigen_value = $n;
+            $this->ci = 0;
+            $this->cr = 0;
+            return;
+        }
+
+        $col_sums = [];
+
         foreach ($this->criteria as $id_col => $c_col) {
             $sum = 0;
             foreach ($this->criteria as $id_row => $c_row) {
@@ -67,7 +83,7 @@ class AhpCalculator
             $col_sums[$id_col] = $sum;
         }
 
-        // 2. Normalize Matrix and Calculate Priorities (Eigen Vector)
+
         foreach ($this->criteria as $id_row => $c_row) {
             $row_sum = 0;
             foreach ($this->criteria as $id_col => $c_col) {
@@ -77,23 +93,36 @@ class AhpCalculator
             }
             $this->priorities[$id_row] = $row_sum / $n;
 
-            // Update database with calculated weight
+
             $stmt = $this->conn->prepare("UPDATE kriteria SET bobot = ? WHERE id = ?");
             $stmt->bind_param("di", $this->priorities[$id_row], $id_row);
             $stmt->execute();
             $stmt->close();
         }
 
-        // 3. Calculate Lambda Max (Eigen Value)
-        $lambda_max = 0;
-        foreach ($this->criteria as $id_col => $c_col) {
-            $lambda_max += $col_sums[$id_col] * $this->priorities[$id_col];
-        }
-        $this->eigen_value = $lambda_max;
 
-        // 4. Calculate CI and CR
+        // Calculate consistency vector y = A * w
+        $y = [];
+        foreach ($this->criteria as $id_row => $c_row) {
+            $sum = 0;
+            foreach ($this->criteria as $id_col => $c_col) {
+                $sum += $this->matrix[$id_row][$id_col] * $this->priorities[$id_col];
+            }
+            $y[$id_row] = $sum;
+        }
+
+        // Calculate lambda_max as average of y_i / w_i
+        $sum_lambda = 0;
+        foreach ($this->criteria as $id => $c) {
+            if ($this->priorities[$id] > 0) {
+                $sum_lambda += $y[$id] / $this->priorities[$id];
+            }
+        }
+        $this->eigen_value = $sum_lambda / $n;
+
         $this->ci = ($this->eigen_value - $n) / ($n - 1);
-        $this->cr = $this->ci / $this->ri[$n];
+        $ri_val = isset($this->ri[$n]) ? $this->ri[$n] : 1.49;
+        $this->cr = ($ri_val > 0) ? $this->ci / $ri_val : 0;
     }
 
     public function getMatrix()

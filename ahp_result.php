@@ -8,69 +8,108 @@ $matrix = $ahp->getMatrix();
 $norm_matrix = $ahp->getNormalizedMatrix();
 $priorities = $ahp->getPriorities();
 $criteria = $ahp->getCriteria();
+
+$cr = $ahp->getCR();
+$is_consistent = $cr <= 0.1;
 ?>
 
-<div class="row">
-    <div class="col-md-12">
-        <h2 class="mb-4">Hasil Perhitungan AHP</h2>
+<!-- Page Title -->
+<h2 class="page-title animate-on-scroll">Hasil Perhitungan AHP</h2>
 
-        <!-- Normalized Matrix -->
-        <div class="card mb-4">
+<!-- Matriks Normalisasi -->
+<div class="row animate-on-scroll stagger-1">
+    <div class="col-md-12">
+        <div class="card">
             <div class="card-header">
-                <h4>Matriks Normalisasi</h4>
+                <h4>Matriks Normalisasi & Bobot Prioritas</h4>
             </div>
             <div class="card-body">
-                <table class="table table-bordered text-center">
-                    <thead>
-                        <tr>
-                            <th>Kriteria</th>
-                            <?php foreach ($criteria as $c)
-                                echo "<th>{$c['nama']}</th>"; ?>
-                            <th>Prioritas (Bobot)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($criteria as $id1 => $c1): ?>
+                <div class="table-responsive">
+                    <table class="table table-bordered text-center">
+                        <thead>
                             <tr>
-                                <th><?= $c1['nama'] ?></th>
-                                <?php foreach ($criteria as $id2 => $c2): ?>
-                                    <td><?= number_format($norm_matrix[$id1][$id2], 3) ?></td>
-                                <?php endforeach; ?>
-                                <td class="bg-info text-white fw-bold"><?= number_format($priorities[$id1], 4) ?></td>
+                                <th>Kriteria</th>
+                                <?php foreach ($criteria as $c)
+                                    echo "<th>" . htmlspecialchars($c['nama']) . "</th>"; ?>
+                                <th style="background: rgba(99, 102, 241, 0.1);">Prioritas (Bobot)</th>
                             </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($criteria as $id1 => $c1): ?>
+                                <tr>
+                                    <th style="text-align: left;"><?= htmlspecialchars($c1['nama']) ?></th>
+                                    <?php foreach ($criteria as $id2 => $c2): ?>
+                                        <td><?= number_format($norm_matrix[$id1][$id2], 3) ?></td>
+                                    <?php endforeach; ?>
+                                    <?php
+                                    $prio = $priorities[$id1];
+                                    $prio_pct = $prio * 100;
+                                    ?>
+                                    <td style="background: rgba(99, 102, 241, 0.06);">
+                                        <div class="weight-bar-container">
+                                            <div class="weight-bar-bg">
+                                                <div class="weight-bar-fill" style="width: <?= min($prio_pct * 2, 100) ?>%;"></div>
+                                            </div>
+                                            <span class="weight-value"><?= number_format($prio, 4) ?></span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
+    </div>
+</div>
 
-        <!-- Consistency Check -->
+<!-- Uji Konsistensi -->
+<div class="row animate-on-scroll stagger-2">
+    <div class="col-md-12">
         <div class="card">
             <div class="card-header">
                 <h4>Uji Konsistensi</h4>
             </div>
             <div class="card-body">
-                <table class="table table-bordered" style="width: auto;">
-                    <tr>
-                        <th>Eigen Value (λ max)</th>
-                        <td><?= number_format($ahp->getEigenValue(), 5) ?></td>
-                    </tr>
-                    <tr>
-                        <th>Consistency Index (CI)</th>
-                        <td><?= number_format($ahp->getCI(), 5) ?></td>
-                    </tr>
-                    <tr>
-                        <th>Consistency Ratio (CR)</th>
-                        <td class="<?= $ahp->getCR() <= 0.1 ? 'text-success' : 'text-danger' ?>">
-                            <?= number_format($ahp->getCR(), 5) ?>
-                            (<?= $ahp->getCR() <= 0.1 ? 'KONSISTEN' : 'TIDAK KONSISTEN' ?>)
-                        </td>
-                    </tr>
-                </table>
+                <div class="table-responsive">
+                    <table class="table table-bordered" style="width: auto; min-width: 380px;">
+                        <tr>
+                            <th>Eigen Value (&#955; max)</th>
+                            <td><strong><?= number_format($ahp->getEigenValue(), 5) ?></strong></td>
+                        </tr>
+                        <tr>
+                            <th>Consistency Index (CI)</th>
+                            <td><strong><?= number_format($ahp->getCI(), 5) ?></strong></td>
+                        </tr>
+                        <tr>
+                            <th>Consistency Ratio (CR)</th>
+                            <td><strong><?= number_format($cr, 5) ?></strong></td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="consistency-card <?= $is_consistent ? 'consistent' : 'inconsistent' ?>">
+                    <span class="consistency-icon" style="font-size: 1.2rem;"><?= $is_consistent ? '&#10003;' : '&#9888;' ?></span>
+                    <div>
+                        <strong style="color: <?= $is_consistent ? 'var(--success)' : 'var(--danger)' ?>; font-size: 1.05rem;">
+                            <?= $is_consistent ? 'KONSISTEN' : 'TIDAK KONSISTEN' ?>
+                        </strong>
+                        <p style="margin: 0.2rem 0 0; color: var(--text-muted); font-size: 0.82rem;">
+                            <?= $is_consistent
+                                ? 'CR &le; 0.1 &mdash; Matriks perbandingan Anda konsisten dan dapat digunakan.'
+                                : 'CR > 0.1 &mdash; Silakan periksa dan perbaiki nilai perbandingan Anda.' ?>
+                        </p>
+                    </div>
+                </div>
             </div>
         </div>
-
     </div>
+</div>
+
+<!-- Navigation -->
+<div class="d-flex justify-content-between mt-3 mb-4 animate-on-scroll">
+    <a href="kriteria.php" class="btn btn-outline-primary btn-lg">&laquo; Kembali ke Kriteria</a>
+    <a href="alternatif.php" class="btn btn-primary btn-lg">Selanjutnya: Alternatif &raquo;</a>
 </div>
 
 <?php include 'footer.php'; ?>
