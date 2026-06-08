@@ -52,59 +52,8 @@ $is_consistent = $cr <= 0.1;
         </div>
     </div>
 </div>
-
-<!-- Matriks Normalisasi -->
-<div class="row animate-on-scroll stagger-2">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header">
-                <h4>Matriks Normalisasi & Bobot Prioritas</h4>
-            </div>
-            <div class="card-body">
-                <p style="color: var(--text-muted); font-size: 0.82rem; margin-bottom: 1.15rem;">
-                    Matriks normalisasi diperoleh dengan membagi setiap nilai di kolom matriks awal dengan jumlah total kolom tersebut. Nilai prioritas (bobot) adalah rata-rata baris dari matriks ini.
-                </p>
-                <div class="table-responsive">
-                    <table class="table table-bordered text-center">
-                        <thead>
-                            <tr>
-                                <th>Kriteria</th>
-                                <?php foreach ($criteria as $c)
-                                    echo "<th>" . htmlspecialchars($c['nama']) . "</th>"; ?>
-                                <th style="background: rgba(99, 102, 241, 0.1);">Prioritas (Bobot)</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($criteria as $id1 => $c1): ?>
-                                <tr>
-                                    <th style="text-align: left;"><?= htmlspecialchars($c1['nama']) ?></th>
-                                    <?php foreach ($criteria as $id2 => $c2): ?>
-                                        <td><?= number_format($norm_matrix[$id1][$id2], 3) ?></td>
-                                    <?php endforeach; ?>
-                                    <?php
-                                    $prio = $priorities[$id1];
-                                    $prio_pct = $prio * 100;
-                                    ?>
-                                    <td style="background: rgba(99, 102, 241, 0.06);">
-                                        <div class="weight-bar-container">
-                                            <div class="weight-bar-bg">
-                                                <div class="weight-bar-fill" style="width: <?= min($prio_pct * 2, 100) ?>%;"></div>
-                                            </div>
-                                            <span class="weight-value"><?= number_format($prio, 4) ?></span>
-                                        </div>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
 <!-- Uji Konsistensi -->
-<div class="row animate-on-scroll stagger-3">
+<div class="row animate-on-scroll stagger-2">
     <div class="col-md-12">
         <div class="card">
             <div class="card-header">
